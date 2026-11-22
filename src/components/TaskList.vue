@@ -1,32 +1,41 @@
 <script setup lang="ts">
-const tasks = [
-  {
-    id: 1,
-    title: 'Mathe-Übungsblatt bearbeiten',
-    description: 'Aufgaben 1 bis 4 lösen.',
-    dueDate: '2026-11-12',
-    completed: false,
-  },
-  {
-    id: 2,
-    title: 'Milestone 2 vorbereiten',
-    description: 'Vue-Komponente erstellen und auf GitHub hochladen.',
-    dueDate: '2026-11-15',
-    completed: false,
-  },
-  {
-    id: 3,
-    title: 'Projektidee festlegen',
-    description: 'StudyTasks als Aufgabenplaner auswählen.',
-    dueDate: '2026-10-16',
-    completed: true,
-  },
-]
+import { onMounted, ref } from 'vue'
+
+interface Task {
+  id: number
+  title: string
+  description: string
+  dueDate: string
+  completed: boolean
+}
+
+const tasks = ref<Task[]>([])
+const loading = ref(true)
+const error = ref('')
+
+onMounted(async () => {
+  try {
+    const response = await fetch('https://studytask-backend-haxh.onrender.com/api/tasks')
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+
+    tasks.value = await response.json()
+  } catch (cause) {
+    error.value = 'Aufgaben konnten nicht geladen werden.'
+    console.error('Fehler beim Laden der Aufgaben:', cause)
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
   <section>
     <h2>Meine Aufgaben</h2>
+    <p v-if="loading">Aufgaben werden geladen …</p>
+    <p v-if="error" role="alert">{{ error }}</p>
 
     <ul class="task-list">
       <li v-for="task in tasks" :key="task.id" class="task">
