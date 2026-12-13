@@ -13,6 +13,41 @@ const tasks = ref<Task[]>([])
 const loading = ref(true)
 const error = ref('')
 
+const title = ref('')
+const description = ref('')
+const dueDate = ref('')
+const saving = ref(false)
+const saveError = ref('')
+
+async function createTask() {
+  saving.value = true
+  saveError.value = ''
+
+  try {
+    const response = await fetch('https://studytask-backend-haxh.onrender.com/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: title.value.trim(),
+        description: description.value.trim(),
+        dueDate: dueDate.value,
+      }),
+    })
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+    const savedTask: Task = await response.json()
+    tasks.value.push(savedTask)
+    title.value = ''
+    description.value = ''
+    dueDate.value = ''
+  } catch {
+    saveError.value = 'Die Aufgabe konnte nicht gespeichert werden.'
+  } finally {
+    saving.value = false
+  }
+}
+
 onMounted(async () => {
   try {
     const response = await fetch('https://studytask-backend-haxh.onrender.com/api/tasks')
@@ -34,6 +69,17 @@ onMounted(async () => {
 <template>
   <section>
     <h2>Meine Aufgaben</h2>
+    <form @submit.prevent="createTask">
+      <label>Titel <input v-model.trim="title" required /></label>
+      <label>Beschreibung <input v-model="description" /></label>
+      <label>Abgabedatum <input v-model="dueDate" type="date" required /></label>
+
+      <button type="submit" :disabled="saving || loading">
+        {{ saving ? 'Wird gespeichert …' : 'Aufgabe hinzufügen' }}
+      </button>
+
+      <p v-if="saveError" role="alert">{{ saveError }}</p>
+    </form>
     <p v-if="loading">Aufgaben werden geladen …</p>
     <p v-if="error" role="alert">{{ error }}</p>
 
